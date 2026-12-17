@@ -1,0 +1,7 @@
+graph_engine
+unit_tests
+*.exe
+*.o
+.vscode/
+.idea/
+__pycache__/
