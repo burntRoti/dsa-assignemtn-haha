@@ -100,7 +100,7 @@ public:
         return result;
     }
 
-    // ---------------- TODO (Member 2): Task 1 ----------------
+    // ---------------- Task 1: Edmonds-Karp Maximum Flow ----------------
 
     // Edmonds-Karp (BFS-based Ford-Fulkerson) on a residual capacity graph.
     // Uses Edge::capacity. Works for directed and undirected graphs

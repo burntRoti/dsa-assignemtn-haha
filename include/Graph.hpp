@@ -134,7 +134,7 @@ public:
         return {dist, isBipartite};
     }
 
-    // ---------------- TODO (Member 1) ----------------
+    // ---------------- Extensions: density, adjacency matrix, full bipartite check ----------------
 
     // True when the graph is dense: E > V^2 / 4
     bool isDense() const {

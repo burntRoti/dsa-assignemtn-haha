@@ -60,7 +60,7 @@ class ShortestPathEngine {
 public:
     // Dijkstra's Algorithm: O((V + E) log V) using Min-Heap
     // target = -1 -> compute all distances (reference behaviour)
-    // target >= 0 -> TODO(Member 1): stop as soon as target is popped (needed for fair A* comparison)
+    // target >= 0 -> stop as soon as target is popped (needed for a fair A* comparison)
     static PathResult dijkstra(const Graph& g, int source, int target = -1) {
         g.validateVertex(source);
         int V = g.getNumVertices();
@@ -136,7 +136,7 @@ public:
         return res;
     }
 
-    // ---------------- TODO (Member 1): Task 3 ----------------
+    // ---------------- Task 3: A* Search vs Dijkstra ----------------
 
     // A* Search from source to target using Euclidean distance as heuristic.
     // Must count pops in statesPopped. Stop when target is popped.
