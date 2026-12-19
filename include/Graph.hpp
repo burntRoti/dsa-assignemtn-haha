@@ -138,23 +138,57 @@ public:
 
     // True when the graph is dense: E > V^2 / 4
     bool isDense() const {
-        // TODO(Member 1): use long long to avoid overflow for V = 100,000
-        throw std::logic_error("TODO(Member 1): isDense() not implemented");
+        long long v = numVertices;
+        long long e = numEdges;
+        return e > (v * v) / 4;
     }
 
     // Optional dense representation. matrix[u][v] = weight of edge u->v,
     // INF when there is no edge, 0 on the diagonal. Keep the smallest weight
     // if there are parallel edges.
     std::vector<std::vector<double>> toAdjacencyMatrix() const {
-        // TODO(Member 1)
-        throw std::logic_error("TODO(Member 1): toAdjacencyMatrix() not implemented");
+        const double INF = std::numeric_limits<double>::infinity();
+        std::vector<std::vector<double>> mat(numVertices, std::vector<double>(numVertices, INF));
+
+        for (int i = 0; i < numVertices; ++i) {
+            mat[i][i] = 0.0;
+        }
+        for (int u = 0; u < numVertices; ++u) {
+            for (const auto& edge : adjList[u]) {
+                if (edge.weight < mat[u][edge.to]) {
+                    mat[u][edge.to] = edge.weight;
+                }
+            }
+        }
+        return mat;
     }
 
     // Bipartite check over ALL components (bfsAndBipartiteCheck only checks
     // the component that contains startNode).
     bool isBipartite() const {
-        // TODO(Member 1)
-        throw std::logic_error("TODO(Member 1): isBipartite() not implemented");
+        std::vector<int> color(numVertices, -1);
+        std::queue<int> q;
+
+        for (int i = 0; i < numVertices; ++i) {
+            if (color[i] != -1) continue;
+
+            color[i] = 0;
+            q.push(i);
+            while (!q.empty()) {
+                int u = q.front();
+                q.pop();
+                for (const auto& edge : adjList[u]) {
+                    int v = edge.to;
+                    if (color[v] == -1) {
+                        color[v] = 1 - color[u];
+                        q.push(v);
+                    } else if (color[v] == color[u]) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 };
 
