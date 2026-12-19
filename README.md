@@ -37,4 +37,4 @@ Graph file format (`data/*.txt`):
 |---|---|---|
 | Member 1 | TODO | Module A (Graph), Module B (Dijkstra, Bellman-Ford, A*), Task 3 |
 | Member 2 | TODO | Module C (DSU, Kruskal, Edmonds-Karp + min cut), Task 1, dataset, plots, report |
-| Member 3 | TODO | Module D (Kahn, Kosaraju), Task 2, CLI menu, benchmark runner (Task 4) |
+| Member 3 | Mustafa/540288 | Module D (Kahn, Kosaraju), Task 2, CLI menu, benchmark runner (Task 4) |
