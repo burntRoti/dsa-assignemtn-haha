@@ -5,8 +5,6 @@
 //   graph_engine            -> interactive menu
 //   graph_engine --bench    -> run Task 4 benchmarks and write data/benchmark_results.csv
 //
-// Functions from other members that are not merged yet throw
-// "TODO(Member X)". Each section catches that and keeps running.
 
 #include <iostream>
 #include <chrono>
@@ -332,8 +330,6 @@ void runBenchmarks() {
     }
     csv << "algorithm,V,E,density,time_ms\n";
 
-    // shortcut: Edmonds-Karp is O(VE^2), so it only runs up to this V; raise it if you have time to wait.
-    const int SLOW_LIMIT = 10000;
     const std::vector<int> scales = {1000, 5000, 10000, 50000, 100000};
 
     std::cout << "  " << std::left << std::setw(13) << "Algorithm" << std::right << std::setw(9) << "V"
@@ -347,44 +343,29 @@ void runBenchmarks() {
             Graph und = Graph::generateRandom(V, E, false, 100.0, 42);
             Graph dir = Graph::generateRandom(V, E, true, 100.0, 42);
 
-            auto run = [&](const std::string& name, const Graph& g, bool slow, auto f) {
+            auto run = [&](const std::string& name, const Graph& g, auto f) {
                 std::cout << "  " << std::left << std::setw(13) << name << std::right << std::setw(9) << V
                           << std::setw(11) << g.getNumEdges() << std::setw(9) << density << std::setw(14);
-                if (slow && V > SLOW_LIMIT) {
-                    std::cout << "skipped" << "\n";
-                    return;
-                }
-                try {
-                    double ms = timeMs(f);
-                    std::cout << std::fixed << std::setprecision(3) << ms << "\n";
-                    std::cout.unsetf(std::ios::fixed);
-                    csv << name << "," << V << "," << g.getNumEdges() << "," << density << ","
-                        << std::fixed << std::setprecision(3) << ms << "\n";
-                } catch (const std::exception&) {
-                    std::cout << "not impl." << "\n";
-                }
+                double ms = timeMs(f);
+                std::cout << std::fixed << std::setprecision(3) << ms << "\n";
+                std::cout.unsetf(std::ios::fixed);
+                csv << name << "," << V << "," << g.getNumEdges() << "," << density << ","
+                    << std::fixed << std::setprecision(3) << ms << "\n";
             };
 
-            run("BFS", und, false, [&] { und.bfsAndBipartiteCheck(0); });
-            run("Dijkstra", und, false, [&] { ShortestPathEngine::dijkstra(und, 0); });
-            run("BellmanFord", und, false, [&] { ShortestPathEngine::bellmanFord(und, 0); });
-            run("Kruskal", und, false, [&] { NetworkOptimizer::computeKruskalMST(und); });
-            run("EdmondsKarp", und, true, [&] { NetworkOptimizer::edmondsKarp(und, 0, V - 1); });
-            run("TopoSort", dir, false, [&] { DagAnalytics::topologicalSort(dir); });
-            run("Kosaraju", dir, false, [&] { DagAnalytics::kosarajuSCC(dir); });
-            try {
-                auto gg = ShortestPathEngine::generateGeometricGraph(V, E, false, 42);
-                run("AStar", gg.graph, false, [&] { ShortestPathEngine::aStar(gg.graph, gg.coords, 0, V - 1); });
-            } catch (const std::exception&) {
-                std::cout << "  " << std::left << std::setw(13) << "AStar" << std::right << std::setw(43)
-                          << "not impl." << "\n";
-            }
+            run("BFS", und, [&] { und.bfsAndBipartiteCheck(0); });
+            run("Dijkstra", und, [&] { ShortestPathEngine::dijkstra(und, 0); });
+            run("BellmanFord", und, [&] { ShortestPathEngine::bellmanFord(und, 0); });
+            run("Kruskal", und, [&] { NetworkOptimizer::computeKruskalMST(und); });
+            run("EdmondsKarp", und, [&] { NetworkOptimizer::edmondsKarp(und, 0, V - 1); });
+            run("TopoSort", dir, [&] { DagAnalytics::topologicalSort(dir); });
+            run("Kosaraju", dir, [&] { DagAnalytics::kosarajuSCC(dir); });
+            auto gg = ShortestPathEngine::generateGeometricGraph(V, E, false, 42);
+            run("AStar", gg.graph, [&] { ShortestPathEngine::aStar(gg.graph, gg.coords, 0, V - 1); });
         }
         printRule(56);
     }
     std::cout << "  Results written to " << csvPath << "\n";
-    std::cout << "  (skipped = Edmonds-Karp is O(VE^2), only run up to V=" << SLOW_LIMIT
-              << "; not impl. = waiting on another member's branch)\n";
 }
 
 int main(int argc, char* argv[]) {
