@@ -35,6 +35,6 @@ Graph file format (`data/*.txt`):
 
 | Member | Name / Qalam ID | Contribution |
 |---|---|---|
-| Member 1 | TODO | Module A (Graph), Module B (Dijkstra, Bellman-Ford, A*), Task 3 |
-| Member 2 | TODO | Module C (DSU, Kruskal, Edmonds-Karp + min cut), Task 1, dataset, plots, report |
-| Member 3 | TODO | Module D (Kahn, Kosaraju), Task 2, CLI menu, benchmark runner (Task 4) |
+| Member 1 | Muhammad Ayaan - 553280 | Module A (Graph), Module B (Dijkstra, Bellman-Ford, A*), Task 3 |
+| Member 2 | Mustafa - 540288 | Module C (DSU, Kruskal, Edmonds-Karp + min cut), Task 1, dataset, plots, report |
+| Member 3 | Zaynab Naqqi Raja - 543789 | Module D (Kahn, Kosaraju), Task 2, CLI menu, benchmark runner (Task 4) |

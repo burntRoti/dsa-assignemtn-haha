@@ -109,8 +109,98 @@ public:
     // sourceSide; every original edge u->v with sourceSide[u] && !sourceSide[v]
     // goes into minCutEdges.
     static MaxFlowResult edmondsKarp(const Graph& g, int source, int sink) {
-        (void)g; (void)source; (void)sink;
-        throw std::logic_error("TODO(Member 2): edmondsKarp() not implemented");
+        g.validateVertex(source);
+        g.validateVertex(sink);
+        if (source == sink) {
+            throw std::invalid_argument("Source and sink must be different.");
+        }
+
+        int V = g.getNumVertices();
+        struct ResEdge {
+            int to;
+            int rev;
+            long long cap;
+        };
+
+        std::vector<std::vector<ResEdge>> adj(V);
+        std::vector<std::pair<int, int>> origEdges;
+
+        // build residual graph from every adjacency entry (works for both dir/undir)
+        for (int u = 0; u < V; ++u) {
+            for (const auto& edge : g.getNeighbors(u)) {
+                int v = edge.to;
+                int fwdIdx = static_cast<int>(adj[u].size());
+                int revIdx = static_cast<int>(adj[v].size());
+                adj[u].push_back({v, revIdx, static_cast<long long>(edge.capacity)});
+                adj[v].push_back({u, fwdIdx, 0});
+                origEdges.push_back({u, v});
+            }
+        }
+
+        MaxFlowResult res;
+        std::vector<int> parentV(V);
+        std::vector<int> parentE(V);
+
+        while (true) {
+            parentV.assign(V, -1);
+            parentV[source] = source;
+            std::queue<int> q;
+            q.push(source);
+
+            while (!q.empty() && parentV[sink] == -1) {
+                int u = q.front();
+                q.pop();
+                for (int i = 0; i < static_cast<int>(adj[u].size()); ++i) {
+                    const auto& e = adj[u][i];
+                    if (parentV[e.to] == -1 && e.cap > 0) {
+                        parentV[e.to] = u;
+                        parentE[e.to] = i;
+                        if (e.to == sink) break;
+                        q.push(e.to);
+                    }
+                }
+            }
+
+            if (parentV[sink] == -1) break; // no augmenting path left
+
+            long long push = std::numeric_limits<long long>::max();
+            for (int v = sink; v != source; v = parentV[v]) {
+                int u = parentV[v];
+                push = std::min(push, adj[u][parentE[v]].cap);
+            }
+
+            for (int v = sink; v != source; v = parentV[v]) {
+                int u = parentV[v];
+                int ei = parentE[v];
+                int rev = adj[u][ei].rev;
+                adj[u][ei].cap -= push;
+                adj[v][rev].cap += push;
+            }
+            res.maxFlow += push;
+        }
+
+        // final BFS on residual graph for min-cut S side
+        res.sourceSide.assign(V, false);
+        std::queue<int> q;
+        res.sourceSide[source] = true;
+        q.push(source);
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            for (const auto& e : adj[u]) {
+                if (!res.sourceSide[e.to] && e.cap > 0) {
+                    res.sourceSide[e.to] = true;
+                    q.push(e.to);
+                }
+            }
+        }
+
+        for (const auto& [u, v] : origEdges) {
+            if (res.sourceSide[u] && !res.sourceSide[v]) {
+                res.minCutEdges.push_back({u, v});
+            }
+        }
+        return res;
     }
 };
 
