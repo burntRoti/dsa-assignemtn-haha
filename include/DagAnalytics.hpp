@@ -54,13 +54,89 @@ public:
         return topoOrder;
     }
 
-    // ---------------- TODO (Member 3): Task 2 ----------------
-
-    // Kosaraju's two-pass DFS. Directed graphs only (throw std::logic_error otherwise).
-    // IMPORTANT: use an ITERATIVE DFS (std::stack), recursion will overflow at V = 100,000.
+    // Kosaraju's two-pass DFS: O(V + E). Directed graphs only.
+    // Both passes use an explicit stack: recursion would overflow at V = 100,000.
     static SCCResult kosarajuSCC(const Graph& g) {
-        (void)g;
-        throw std::logic_error("TODO(Member 3): kosarajuSCC() not implemented");
+        if (!g.isDirected()) {
+            throw std::logic_error("Kosaraju's SCC requires a directed graph.");
+        }
+        int V = g.getNumVertices();
+
+        // Pass 1: DFS on g, record vertices in order of finishing time.
+        // Stack holds {vertex, index of next neighbour to visit}.
+        std::vector<int> order;
+        order.reserve(V);
+        std::vector<bool> visited(V, false);
+        std::stack<std::pair<int, size_t>> st;
+        for (int s = 0; s < V; ++s) {
+            if (visited[s]) continue;
+            visited[s] = true;
+            st.push({s, 0});
+            while (!st.empty()) {
+                int u = st.top().first;
+                size_t& next = st.top().second;
+                const auto& nbrs = g.getNeighbors(u);
+                if (next < nbrs.size()) {
+                    int v = nbrs[next++].to;
+                    if (!visited[v]) {
+                        visited[v] = true;
+                        st.push({v, 0});
+                    }
+                } else {
+                    order.push_back(u);
+                    st.pop();
+                }
+            }
+        }
+
+        // Transposed graph
+        std::vector<std::vector<int>> rev(V);
+        for (int u = 0; u < V; ++u) {
+            for (const auto& edge : g.getNeighbors(u)) rev[edge.to].push_back(u);
+        }
+
+        // Pass 2: DFS on the transpose in reverse finishing order; each tree = one SCC.
+        SCCResult res;
+        res.componentId.assign(V, -1);
+        std::stack<int> st2;
+        for (int i = V - 1; i >= 0; --i) {
+            int s = order[i];
+            if (res.componentId[s] != -1) continue;
+            int c = res.numComponents++;
+            res.componentSizes.push_back(0);
+            res.componentId[s] = c;
+            st2.push(s);
+            while (!st2.empty()) {
+                int u = st2.top();
+                st2.pop();
+                res.componentSizes[c]++;
+                for (int v : rev[u]) {
+                    if (res.componentId[v] == -1) {
+                        res.componentId[v] = c;
+                        st2.push(v);
+                    }
+                }
+            }
+        }
+        res.largestComponentSize = *std::max_element(res.componentSizes.begin(),
+                                                     res.componentSizes.end());
+
+        // Dead ends (out-degree 0) and sink SCCs (no edge leaving the component).
+        std::vector<bool> hasExit(res.numComponents, false);
+        for (int u = 0; u < V; ++u) {
+            if (g.getNeighbors(u).empty()) res.deadEndStations.push_back(u);
+            for (const auto& edge : g.getNeighbors(u)) {
+                if (res.componentId[edge.to] != res.componentId[u]) {
+                    hasExit[res.componentId[u]] = true;
+                }
+            }
+        }
+        if (res.numComponents > 1) {
+            for (int u = 0; u < V; ++u) {
+                if (!hasExit[res.componentId[u]]) res.trapStations.push_back(u);
+            }
+        }
+        return res;
     }
 };
 

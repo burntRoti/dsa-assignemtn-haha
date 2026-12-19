@@ -61,12 +61,54 @@ void testModuleD() {
     cyc.addEdge(2, 0);
     assert(DagAnalytics::topologicalSort(cyc).empty());
 
-    // TODO(Member 3): add tests, e.g.
-    //  - topological order of a small DAG respects every edge u -> v
-    //  - topologicalSort on undirected graph throws std::logic_error
-    //  - Kosaraju: 3-cycle + separate vertex -> 2 SCCs, largest = 3
-    //  - Kosaraju: single vertex graph -> 1 SCC
-    //  - dead-end / trap detection on a small hand-made graph
+    // Topological order of a DAG respects every edge u -> v
+    Graph dag(6, true);
+    dag.addEdge(0, 2); dag.addEdge(1, 2); dag.addEdge(2, 3);
+    dag.addEdge(2, 4); dag.addEdge(3, 5); dag.addEdge(4, 5);
+    auto order = DagAnalytics::topologicalSort(dag);
+    assert(order.size() == 6);
+    std::vector<int> pos(6);
+    for (int i = 0; i < 6; ++i) pos[order[i]] = i;
+    for (int u = 0; u < 6; ++u)
+        for (const auto& e : dag.getNeighbors(u)) assert(pos[u] < pos[e.to]);
+
+    // Undirected graph is rejected by both algorithms
+    Graph und(3, false);
+    bool threw = false;
+    try { DagAnalytics::topologicalSort(und); } catch (const std::logic_error&) { threw = true; }
+    assert(threw);
+    threw = false;
+    try { DagAnalytics::kosarajuSCC(und); } catch (const std::logic_error&) { threw = true; }
+    assert(threw);
+
+    // 3-cycle + lone vertex -> 2 SCCs, largest = 3
+    Graph g4(4, true);
+    g4.addEdge(0, 1); g4.addEdge(1, 2); g4.addEdge(2, 0);
+    auto s4 = DagAnalytics::kosarajuSCC(g4);
+    assert(s4.numComponents == 2);
+    assert(s4.largestComponentSize == 3);
+    assert(s4.componentId[0] == s4.componentId[1] && s4.componentId[1] == s4.componentId[2]);
+    assert(s4.componentId[3] != s4.componentId[0]);
+
+    // Single vertex -> 1 SCC, it is a dead end but not a trap (only one SCC)
+    auto s1 = DagAnalytics::kosarajuSCC(Graph(1, true));
+    assert(s1.numComponents == 1 && s1.largestComponentSize == 1);
+    assert(s1.deadEndStations.size() == 1 && s1.trapStations.empty());
+
+    // Dead ends and traps: {0,1,2} -> {3,4} -> 5
+    Graph roads(6, true);
+    roads.addEdge(0, 1); roads.addEdge(1, 2); roads.addEdge(2, 0); roads.addEdge(2, 3);
+    roads.addEdge(3, 4); roads.addEdge(4, 3); roads.addEdge(4, 5);
+    auto sr = DagAnalytics::kosarajuSCC(roads);
+    assert(sr.numComponents == 3 && sr.largestComponentSize == 3);
+    assert(sr.deadEndStations == std::vector<int>{5});
+    assert(sr.trapStations == std::vector<int>{5});
+
+    // Large path graph: iterative DFS must not overflow the call stack
+    const int N = 100000;
+    Graph path(N, true);
+    for (int i = 0; i + 1 < N; ++i) path.addEdge(i, i + 1);
+    assert(DagAnalytics::kosarajuSCC(path).numComponents == N);
 
     std::cout << "[PASS] Module D\n";
 }
